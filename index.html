@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Diario delle Vie</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --bg: #F7F5F0;
+  --bg-panel: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #FBF9F4;
+  --ink: #262B24;
+  --ink-dim: #6E756A;
+  --ink-faint: #9A9F92;
+  --gold: #A8763B;
+  --gold-dim: #C9A15A;
+  --ice: #2E7182;
+  --rust: #A8522F;
+  --line: rgba(38,43,36,0.10);
+  --line-strong: rgba(38,43,36,0.20);
+  --shadow: 0 8px 24px rgba(60,50,30,0.08);
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{ height:100%; }
+body{
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Source Serif 4', Georgia, serif;
+  overflow-x:hidden;
+}
+
+/* ---------- Top nav (tabs) ---------- */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 14px 18px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-panel);
+  position: sticky; top:0; z-index: 20;
+}
+.brand{
+  font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:17px;
+}
+.tabs{ display:flex; gap:4px; background: var(--bg); border-radius:20px; padding:3px; }
+.tab-btn{
+  font-family:'IBM Plex Mono',monospace; font-size:11.5px; letter-spacing:0.03em;
+  text-transform:uppercase; color: var(--ink-dim); background:none; border:none;
+  padding: 7px 13px; border-radius:16px; cursor:pointer;
+}
+.tab-btn.active{ background: var(--ink); color: var(--bg-panel); }
+
+/* ---------- Pager ---------- */
+.pager{
+  display:flex;
+  overflow-x:auto;
+  scroll-snap-type: x mandatory;
+  width:100vw;
+  -webkit-overflow-scrolling: touch;
+}
+.pager::-webkit-scrollbar{ display:none; }
+.page{
+  flex: 0 0 100vw;
+  scroll-snap-align: start;
+  min-height: calc(100vh - 60px);
+  padding: 20px 18px 90px;
+  max-width: 100vw;
+}
+.page-inner{ max-width: 640px; margin:0 auto; }
+
+.dots{ display:flex; justify-content:center; gap:6px; padding: 8px 0 4px; }
+.dot{ width:6px; height:6px; border-radius:50%; background: var(--line-strong); }
+.dot.active{ background: var(--gold); }
+
+/* ---------- Page header ---------- */
+.page-title{
+  font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:24px; margin-bottom:4px;
+}
+.page-sub{ color: var(--ink-dim); font-size:13.5px; font-style:italic; margin-bottom:18px; }
+
+.ridge{ width:100%; height:20px; margin: 4px 0 18px; opacity:0.5; }
+.ridge path{ stroke: var(--gold-dim); stroke-width: 1.2; fill:none; }
+.ridge path.fill{ fill: rgba(168,118,59,0.06); stroke:none; }
+
+/* ---------- Stats strip ---------- */
+.stats{
+  display:flex; gap: 22px; flex-wrap: wrap;
+  font-family:'IBM Plex Mono', monospace; font-size: 12px; color: var(--ink-dim);
+  margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+}
+.stats b{ color: var(--gold); font-size: 16px; display:block; font-family:'Space Grotesk',sans-serif; }
+
+/* ---------- Toolbar ---------- */
+.toolbar{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom: 18px; }
+input[type=text], input[type=number], select{
+  background: var(--bg-panel);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  padding: 9px 12px; border-radius: 6px;
+  font-family: 'Source Serif 4', serif; font-size: 14px; outline:none;
+}
+input[type=text]{ flex: 1; min-width: 150px; }
+input:focus, select:focus{ border-color: var(--gold-dim); }
+
+.chip-toggle{
+  display:flex; align-items:center; gap:7px;
+  font-family:'IBM Plex Mono',monospace; font-size:12px; color: var(--ink-dim);
+  cursor:pointer; user-select:none; padding: 8px 12px; border:1px solid var(--line-strong);
+  border-radius: 6px; background: var(--bg-panel);
+}
+.chip-toggle.active{ border-color: var(--gold); color: var(--gold); }
+.chip-toggle input{ display:none; }
+
+button.primary{
+  background: var(--ink); color: #FFF; border: none;
+  font-family:'Space Grotesk', sans-serif; font-weight: 600; font-size: 14px;
+  padding: 10px 18px; border-radius: 6px; cursor:pointer; white-space: nowrap;
+}
+button.primary:hover{ background:#3a4235; }
+button.ghost{
+  background: var(--bg-panel); border: 1px solid var(--line-strong); color: var(--ink-dim);
+  font-family:'IBM Plex Mono',monospace; font-size: 12px; padding: 9px 13px; border-radius: 6px; cursor:pointer;
+}
+button.ghost:hover{ color: var(--ink); background: var(--bg-card-hover); }
+
+/* ---------- Grid ---------- */
+.grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.card{
+  background: var(--bg-card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 15px; cursor:pointer; transition: transform 0.12s ease, box-shadow 0.12s ease;
+  position: relative; overflow:hidden; box-shadow: 0 1px 3px rgba(60,50,30,0.05);
+}
+.card:hover{ transform: translateY(-2px); box-shadow: var(--shadow); }
+.card .flag{
+  position:absolute; top:0; right:0; background: var(--ice); color:#fff;
+  font-family:'IBM Plex Mono',monospace; font-size: 10px; font-weight:600;
+  padding: 3px 9px 3px 12px; border-bottom-left-radius: 8px; letter-spacing: 0.03em;
+}
+.card-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;}
+.card h3{ font-family:'Space Grotesk', sans-serif; font-size: 17px; font-weight:600; line-height:1.25; }
+.grado{
+  font-family:'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: var(--gold);
+  border: 1px solid var(--gold-dim); padding: 2px 7px; border-radius: 6px; white-space:nowrap;
+}
+.meta-row{
+  font-family:'IBM Plex Mono', monospace; font-size: 11.5px; color: var(--ink-dim);
+  display:flex; gap:10px; flex-wrap:wrap; margin-bottom:6px;
+}
+.tipo-badge{ text-transform: uppercase; letter-spacing:0.04em; color: var(--ice); }
+.thumb-strip{ display:flex; gap:5px; margin-top:9px; }
+.thumb-strip img{ width:40px; height:40px; object-fit:cover; border-radius:5px; }
+.card-note{
+  font-size:13px; color: var(--ink-dim); font-style:italic; margin-top:7px; line-height:1.4;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+
+.empty{
+  text-align:center; padding: 50px 20px; color: var(--ink-dim);
+  border: 1px dashed var(--line-strong); border-radius: 10px;
+}
+.empty b{ color: var(--gold); font-family:'Space Grotesk',sans-serif; display:block; font-size:17px; margin-bottom:6px;}
+
+/* ---------- Modal ---------- */
+.overlay{
+  position: fixed; inset:0; background: rgba(38,43,36,0.35);
+  display:none; align-items:flex-start; justify-content:center;
+  padding: 30px 14px; z-index: 50; overflow-y:auto;
+}
+.overlay.show{ display:flex; }
+.modal{
+  background: var(--bg-panel); border: 1px solid var(--line-strong); border-radius: 12px;
+  max-width: 600px; width:100%; padding: 24px; box-shadow: var(--shadow);
+}
+.modal-head{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 16px; gap: 12px;}
+.modal-head h2{ font-family:'Space Grotesk',sans-serif; font-size:22px; }
+.close-x{ background:none; border:none; color: var(--ink-dim); font-size:22px; cursor:pointer; line-height:1; padding:2px 6px;}
+.close-x:hover{ color: var(--ink); }
+
+.field{ margin-bottom: 13px; }
+.field label{
+  display:block; font-family:'IBM Plex Mono',monospace; font-size: 11px;
+  letter-spacing:0.06em; text-transform:uppercase; color: var(--gold); margin-bottom:5px;
+}
+.field textarea{
+  width:100%; background: var(--bg); border:1px solid var(--line-strong);
+  color: var(--ink); border-radius:6px; padding:10px; font-family:'Source Serif 4',serif;
+  font-size:14px; resize:vertical; min-height:64px; outline:none;
+}
+.field textarea:focus{ border-color: var(--gold-dim); }
+.field input[type=text], .field input[type=date], .field input[type=number], .field select{ width:100%; }
+.row2{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row3{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+.detail-block{ margin-bottom: 14px; padding-bottom:14px; border-bottom:1px solid var(--line); }
+.detail-block:last-of-type{ border-bottom:none; }
+.detail-label{ font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--gold); margin-bottom:6px;}
+.detail-text{ font-size:14.5px; line-height:1.55; color:var(--ink); white-space:pre-wrap; }
+.client-note{ background: rgba(46,113,130,0.07); border-left:2px solid var(--ice); padding: 10px 14px; border-radius: 0 6px 6px 0;}
+
+.photo-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:8px; margin-top:6px;}
+.photo-grid img{ width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; cursor:pointer;}
+
+.actions-row{ display:flex; gap:10px; margin-top: 18px; justify-content:flex-end; flex-wrap:wrap;}
+
+.photo-upload-zone{
+  border: 1px dashed var(--line-strong); border-radius:8px; padding: 13px; text-align:center;
+  font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-dim); cursor:pointer; background: var(--bg);
+}
+.photo-upload-zone:hover{ border-color: var(--gold-dim); color: var(--ink); }
+.photo-preview-strip{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.photo-preview{ position:relative; width:60px; height:60px; }
+.photo-preview img{ width:100%; height:100%; object-fit:cover; border-radius:6px; }
+.photo-preview .rm{
+  position:absolute; top:-6px; right:-6px; background:var(--rust); color:#fff; border:none;
+  width:18px; height:18px; border-radius:50%; font-size:11px; cursor:pointer; line-height:1;
+}
+
+.checkbox-line{ display:flex; align-items:center; gap:8px; font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink-dim); }
+.checkbox-line input{ width:15px; height:15px; accent-color: var(--gold); }
+
+.toast{
+  position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+  background: var(--ink); color:#FFF; font-family:'IBM Plex Mono',monospace; font-size:12px;
+  padding: 9px 18px; border-radius:8px; box-shadow: var(--shadow); z-index: 100;
+  opacity:0; transition: opacity 0.25s ease; pointer-events:none; max-width:85vw; text-align:center;
+}
+.toast.show{ opacity:1; }
+
+/* ---------- Stats page ---------- */
+.stat-block{ margin-bottom: 24px; }
+.stat-block h4{ font-family:'Space Grotesk',sans-serif; font-size:14px; margin-bottom:10px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:0.03em; }
+.bar-row{ display:flex; align-items:center; gap:10px; margin-bottom:7px; }
+.bar-label{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-dim); width:110px; flex-shrink:0; }
+.bar-track{ flex:1; background: var(--line); border-radius:5px; height:10px; overflow:hidden; }
+.bar-fill{ background: var(--gold-dim); height:100%; border-radius:5px; }
+.bar-val{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink); width:26px; text-align:right; }
+
+.big-stats{ display:grid; grid-template-columns: repeat(2,1fr); gap:12px; margin-bottom:24px; }
+.big-stat{ background: var(--bg-card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+.big-stat .num{ font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700; color:var(--gold); }
+.big-stat .lbl{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-dim); margin-top:2px; }
+
+::-webkit-scrollbar{ width:8px; }
+::-webkit-scrollbar-thumb{ background: var(--line-strong); border-radius:4px; }
+
+@media (max-width:600px){
+  .row2, .row3{ grid-template-columns: 1fr; }
+  .big-stats{ grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">⛰ Diario</div>
+  <div class="tabs">
+    <button class="tab-btn active" data-page="0">Vie</button>
+    <button class="tab-btn" data-page="1">Allenamenti</button>
+    <button class="tab-btn" data-page="2">Statistiche</button>
+  </div>
+</div>
+
+<div class="pager" id="pager">
+
+  <!-- PAGE 0: VIE -->
+  <div class="page">
+    <div class="page-inner">
+      <div class="page-title">Le vie</div>
+      <div class="page-sub">Quello che hai salito, e quello che ti serve sapere prima di tornarci.</div>
+      <svg class="ridge" viewBox="0 0 800 40" preserveAspectRatio="none">
+        <path class="fill" d="M0,40 L0,28 L60,12 L110,22 L170,6 L230,20 L300,4 L360,18 L430,9 L500,25 L560,13 L630,21 L700,8 L760,17 L800,27 L800,40 Z"/>
+        <path d="M0,28 L60,12 L110,22 L170,6 L230,20 L300,4 L360,18 L430,9 L500,25 L560,13 L630,21 L700,8 L760,17 L800,27"/>
+      </svg>
+      <div class="stats" id="statsStripVie"></div>
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="Cerca per nome, zona, grado...">
+        <select id="filterTipo"><option value="">Tutti i tipi</option></select>
+        <select id="filterZona"><option value="">Tutte le zone</option></select>
+        <label class="chip-toggle" id="clienteChipLabel">
+          <input type="checkbox" id="filterCliente"> Solo per clienti
+        </label>
+        <button class="ghost" id="exportBtn">Backup</button>
+        <button class="ghost" id="importBtn">Importa</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none">
+        <button class="primary" id="newRouteBtn">+ Nuova via</button>
+      </div>
+      <div id="gridWrap"></div>
+    </div>
+  </div>
+
+  <!-- PAGE 1: ALLENAMENTI -->
+  <div class="page">
+    <div class="page-inner">
+      <div class="page-title">Allenamenti</div>
+      <div class="page-sub">Sedute in falesia, dita, forza, resistenza — tutto tracciato.</div>
+      <div class="stats" id="statsStripAll"></div>
+      <div class="toolbar">
+        <input type="text" id="searchInputAll" placeholder="Cerca per tipo, note...">
+        <select id="filterTipoAll"><option value="">Tutti i tipi</option></select>
+        <button class="primary" id="newTrainingBtn">+ Nuovo allenamento</button>
+      </div>
+      <div id="gridWrapAll"></div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: STATISTICHE -->
+  <div class="page">
+    <div class="page-inner">
+      <div class="page-title">Statistiche</div>
+      <div class="page-sub">Uno sguardo d'insieme su vie e allenamenti.</div>
+      <div id="statsPageContent"></div>
+    </div>
+  </div>
+
+</div>
+<div class="dots"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
+
+<!-- DETAIL MODAL (vie) -->
+<div class="overlay" id="detailOverlay"><div class="modal" id="detailModal"></div></div>
+<!-- FORM MODAL (vie) -->
+<div class="overlay" id="formOverlay"><div class="modal" id="formModal"></div></div>
+<!-- FORM MODAL (allenamenti) -->
+<div class="overlay" id="formOverlayAll"><div class="modal" id="formModalAll"></div></div>
+<!-- DETAIL MODAL (allenamenti) -->
+<div class="overlay" id="detailOverlayAll"><div class="modal" id="detailModalAll"></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   NAVIGATION
+============================================================ */
+const pager = document.getElementById('pager');
+const tabBtns = document.querySelectorAll('.tab-btn');
+const dots = document.querySelectorAll('.dot');
+
+tabBtns.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const idx = parseInt(btn.dataset.page);
+    pager.scrollTo({ left: idx * window.innerWidth, behavior:'smooth' });
+  });
+});
+
+pager.addEventListener('scroll', ()=>{
+  const idx = Math.round(pager.scrollLeft / window.innerWidth);
+  tabBtns.forEach((b,i)=> b.classList.toggle('active', i===idx));
+  dots.forEach((d,i)=> d.classList.toggle('active', i===idx));
+});
+
+/* ============================================================
+   SHARED HELPERS
+============================================================ */
+function uid(){ return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function fmtDate(d){
+  if(!d) return '—';
+  const p = d.split('-');
+  if(p.length!==3) return d;
+  return `${p[2]}.${p[1]}.${p[0]}`;
+}
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function tipoLabel(t){
+  const map = {falesia:'Falesia', multipitch:'Multipitch', alpinismo:'Alpinismo', scialpinismo:'Scialpinismo', ghiaccio:'Cascata di ghiaccio', trekking:'Trekking'};
+  return map[t] || t;
+}
+function tipoAllLabel(t){
+  const map = {dita:'Dita / trave', forza:'Forza', resistenza:'Resistenza', tecnica:'Tecnica', falesia:'Falesia (sedute)', corsa:'Corsa/cardio', altro:'Altro'};
+  return map[t] || t;
+}
+function compressPhoto(file, cb){
+  const img = new Image();
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 700;
+      const scale = Math.min(1, maxW / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      cb(canvas.toDataURL('image/jpeg', 0.6));
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ============================================================
+   VIE — state + storage
+============================================================ */
+let routes = [];
+let editingId = null;
+let pendingPhotos = [];
+const STORAGE_KEY = 'vie-diario';
+
+async function loadRoutes(){
+  try{ const raw = localStorage.getItem(STORAGE_KEY); routes = raw ? JSON.parse(raw) : []; }
+  catch(e){ routes = []; }
+  renderVie();
+  maybeNudgeBackup();
+}
+async function saveRoutes(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(routes)); }
+  catch(e){ showToast('Spazio esaurito — esporta un backup e libera spazio'); }
+}
+function maybeNudgeBackup(){
+  if(routes.length === 0) return;
+  const last = localStorage.getItem(STORAGE_KEY + ':lastBackupNudge');
+  const now = Date.now();
+  if(!last || (now - parseInt(last)) > 14*24*60*60*1000){
+    localStorage.setItem(STORAGE_KEY + ':lastBackupNudge', String(now));
+    setTimeout(()=> showToast('Promemoria: esporta un backup ogni tanto'), 900);
+  }
+}
+
+function populateFiltersVie(){
+  const tipoSel = document.getElementById('filterTipo');
+  const zonaSel = document.getElementById('filterZona');
+  const curTipo = tipoSel.value, curZona = zonaSel.value;
+  const tipi = [...new Set(routes.map(r=>r.tipo).filter(Boolean))];
+  const zone = [...new Set(routes.map(r=>r.zona).filter(Boolean))].sort();
+  tipoSel.innerHTML = '<option value="">Tutti i tipi</option>' + tipi.map(t=>`<option value="${t}">${tipoLabel(t)}</option>`).join('');
+  zonaSel.innerHTML = '<option value="">Tutte le zone</option>' + zone.map(z=>`<option value="${z}">${z}</option>`).join('');
+  tipoSel.value = curTipo; zonaSel.value = curZona;
+}
+function renderStatsVie(){
+  const n = routes.length;
+  const clientReady = routes.filter(r=>r.perClienti).length;
+  const zone = new Set(routes.map(r=>r.zona).filter(Boolean)).size;
+  document.getElementById('statsStripVie').innerHTML = `
+    <div><b>${n}</b>vie registrate</div>
+    <div><b>${clientReady}</b>pronte per clienti</div>
+    <div><b>${zone}</b>zone diverse</div>`;
+}
+function getFilteredVie(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const tipo = document.getElementById('filterTipo').value;
+  const zona = document.getElementById('filterZona').value;
+  const soloClienti = document.getElementById('filterCliente').checked;
+  return routes
+    .filter(r => !q || (r.nome+' '+r.zona+' '+r.grado).toLowerCase().includes(q))
+    .filter(r => !tipo || r.tipo===tipo)
+    .filter(r => !zona || r.zona===zona)
+    .filter(r => !soloClienti || r.perClienti)
+    .sort((a,b) => (b.data||'').localeCompare(a.data||''));
+}
+function renderVie(){
+  populateFiltersVie();
+  renderStatsVie();
+  const wrap = document.getElementById('gridWrap');
+  const list = getFilteredVie();
+  if(routes.length===0){
+    wrap.innerHTML = `<div class="empty"><b>Il diario è vuoto</b>Registra la prima via: nome, zona, grado, e le note che vorrai ritrovare.</div>`;
+    return;
+  }
+  if(list.length===0){
+    wrap.innerHTML = `<div class="empty"><b>Nessun risultato</b>Prova a cambiare i filtri.</div>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="grid">${list.map(cardHtmlVia).join('')}</div>`;
+  wrap.querySelectorAll('.card').forEach(el=> el.addEventListener('click', ()=> openDetailVia(el.dataset.id)));
+}
+function cardHtmlVia(r){
+  const thumbs = (r.foto||[]).slice(0,4).map(p=>`<img src="${p}">`).join('');
+  return `
+  <div class="card" data-id="${r.id}">
+    ${r.perClienti ? '<div class="flag">CLIENTI</div>' : ''}
+    <div class="card-top">
+      <h3>${escapeHtml(r.nome||'Senza nome')}</h3>
+      ${r.grado ? `<span class="grado">${escapeHtml(r.grado)}</span>` : ''}
+    </div>
+    <div class="meta-row">
+      ${r.tipo ? `<span class="tipo-badge">${tipoLabel(r.tipo)}</span>` : ''}
+      <span>${escapeHtml(r.zona||'')}</span>
+      <span>${fmtDate(r.data)}</span>
+    </div>
+    ${r.noteClienti ? `<div class="card-note">${escapeHtml(r.noteClienti)}</div>` : (r.noteRicordo ? `<div class="card-note">${escapeHtml(r.noteRicordo)}</div>` : '')}
+    ${thumbs ? `<div class="thumb-strip">${thumbs}</div>` : ''}
+  </div>`;
+}
+function openDetailVia(id){
+  const r = routes.find(x=>x.id===id);
+  if(!r) return;
+  const modal = document.getElementById('detailModal');
+  modal.innerHTML = `
+    <div class="modal-head">
+      <div>
+        <h2>${escapeHtml(r.nome)}</h2>
+        <div class="meta-row" style="margin-top:6px;">
+          ${r.grado ? `<span class="grado">${escapeHtml(r.grado)}</span>` : ''}
+          ${r.tipo ? `<span class="tipo-badge">${tipoLabel(r.tipo)}</span>` : ''}
+          <span>${escapeHtml(r.zona||'')}</span>
+          <span>${fmtDate(r.data)}</span>
+          ${r.dislivello ? `<span>${escapeHtml(r.dislivello)}</span>` : ''}
+        </div>
+      </div>
+      <button class="close-x" id="closeDetail">×</button>
+    </div>
+    ${r.perClienti ? `<div class="detail-block client-note"><div class="detail-label">Note per il cliente</div><div class="detail-text">${escapeHtml(r.noteClienti || '—')}</div></div>` : ''}
+    ${r.noteRicordo ? `<div class="detail-block"><div class="detail-label">Ricordo personale</div><div class="detail-text">${escapeHtml(r.noteRicordo)}</div></div>` : ''}
+    ${(!r.perClienti && r.noteClienti) ? `<div class="detail-block"><div class="detail-label">Note pratiche</div><div class="detail-text">${escapeHtml(r.noteClienti)}</div></div>` : ''}
+    ${(r.foto && r.foto.length) ? `<div class="detail-block"><div class="detail-label">Foto</div><div class="photo-grid">${r.foto.map(p=>`<img src="${p}">`).join('')}</div></div>` : ''}
+    <div class="actions-row">
+      <button class="ghost" id="deleteBtn">Elimina</button>
+      <button class="primary" id="editBtn">Modifica</button>
+    </div>`;
+  document.getElementById('detailOverlay').classList.add('show');
+  document.getElementById('closeDetail').onclick = ()=> document.getElementById('detailOverlay').classList.remove('show');
+  document.getElementById('deleteBtn').onclick = () => deleteRoute(r.id);
+  document.getElementById('editBtn').onclick = () => { document.getElementById('detailOverlay').classList.remove('show'); openFormVia(r.id); };
+}
+async function deleteRoute(id){
+  if(!confirm('Eliminare questa via? Non si può annullare.')) return;
+  routes = routes.filter(r=>r.id!==id);
+  await saveRoutes();
+  document.getElementById('detailOverlay').classList.remove('show');
+  renderVie();
+  showToast('Via eliminata');
+}
+function openFormVia(id){
+  editingId = id || null;
+  const r = editingId ? routes.find(x=>x.id===editingId) : {};
+  pendingPhotos = (r.foto || []).slice();
+  const modal = document.getElementById('formModal');
+  modal.innerHTML = `
+    <div class="modal-head"><h2>${editingId ? 'Modifica via' : 'Nuova via'}</h2><button class="close-x" id="closeForm">×</button></div>
+    <div class="field"><label>Nome via</label><input type="text" id="f_nome" value="${escapeHtml(r.nome||'')}" placeholder="Es. Via degli Svizzeri"></div>
+    <div class="row2">
+      <div class="field"><label>Zona / Settore</label><input type="text" id="f_zona" value="${escapeHtml(r.zona||'')}" placeholder="Es. Gimmelwald"></div>
+      <div class="field"><label>Grado</label><input type="text" id="f_grado" value="${escapeHtml(r.grado||'')}" placeholder="Es. 6a+, PD+, AD"></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label>Tipo</label>
+        <select id="f_tipo">
+          <option value="falesia">Falesia</option><option value="multipitch">Multipitch</option>
+          <option value="alpinismo">Alpinismo</option><option value="scialpinismo">Scialpinismo</option>
+          <option value="ghiaccio">Cascata di ghiaccio</option><option value="trekking">Trekking</option>
+        </select>
+      </div>
+      <div class="field"><label>Data</label><input type="date" id="f_data" value="${r.data||''}"></div>
+      <div class="field"><label>Dislivello / lunghezza</label><input type="text" id="f_dislivello" value="${escapeHtml(r.dislivello||'')}" placeholder="Es. 600m, 8 tiri"></div>
+    </div>
+    <div class="field"><label class="checkbox-line"><input type="checkbox" id="f_perClienti" ${r.perClienti?'checked':''}> Adatta da rifare con clienti</label></div>
+    <div class="field"><label>Ricordo personale</label><textarea id="f_noteRicordo" placeholder="Com'era la giornata, sensazioni...">${escapeHtml(r.noteRicordo||'')}</textarea></div>
+    <div class="field"><label>Note pratiche / per il cliente</label><textarea id="f_noteClienti" placeholder="Accesso, soste, pericoli, tempi, materiale...">${escapeHtml(r.noteClienti||'')}</textarea></div>
+    <div class="field">
+      <label>Foto</label>
+      <div class="photo-upload-zone" id="uploadZone">Clicca per aggiungere foto (max 6)</div>
+      <input type="file" id="photoInput" accept="image/*" multiple style="display:none">
+      <div class="photo-preview-strip" id="previewStrip"></div>
+    </div>
+    <div class="actions-row"><button class="ghost" id="cancelForm">Annulla</button><button class="primary" id="saveForm">Salva via</button></div>`;
+  document.getElementById('f_tipo').value = r.tipo || 'falesia';
+  renderPreviewStrip();
+  document.getElementById('closeForm').onclick = closeFormVia;
+  document.getElementById('cancelForm').onclick = closeFormVia;
+  document.getElementById('uploadZone').onclick = () => document.getElementById('photoInput').click();
+  document.getElementById('photoInput').onchange = handlePhotoInput;
+  document.getElementById('saveForm').onclick = submitFormVia;
+  document.getElementById('formOverlay').classList.add('show');
+}
+function closeFormVia(){ document.getElementById('formOverlay').classList.remove('show'); editingId=null; pendingPhotos=[]; }
+function renderPreviewStrip(){
+  const strip = document.getElementById('previewStrip');
+  strip.innerHTML = pendingPhotos.map((p,i)=>`<div class="photo-preview"><img src="${p}"><button class="rm" data-idx="${i}">×</button></div>`).join('');
+  strip.querySelectorAll('.rm').forEach(btn=>{ btn.onclick = () => { pendingPhotos.splice(parseInt(btn.dataset.idx),1); renderPreviewStrip(); }; });
+}
+function handlePhotoInput(e){
+  const files = Array.from(e.target.files).slice(0, 6 - pendingPhotos.length);
+  files.forEach(file => compressPhoto(file, dataUrl => { pendingPhotos.push(dataUrl); renderPreviewStrip(); }));
+  e.target.value = '';
+}
+async function submitFormVia(){
+  const nome = document.getElementById('f_nome').value.trim();
+  if(!nome){ showToast('Serve almeno un nome per la via'); return; }
+  const data = {
+    id: editingId || uid(), nome,
+    zona: document.getElementById('f_zona').value.trim(),
+    grado: document.getElementById('f_grado').value.trim(),
+    tipo: document.getElementById('f_tipo').value,
+    data: document.getElementById('f_data').value,
+    dislivello: document.getElementById('f_dislivello').value.trim(),
+    perClienti: document.getElementById('f_perClienti').checked,
+    noteRicordo: document.getElementById('f_noteRicordo').value.trim(),
+    noteClienti: document.getElementById('f_noteClienti').value.trim(),
+    foto: pendingPhotos.slice()
+  };
+  if(editingId){ routes = routes.map(r => r.id===editingId ? data : r); } else { routes.push(data); }
+  await saveRoutes();
+  closeFormVia();
+  renderVie();
+  showToast('Via salvata');
+}
+function exportBackup(){
+  const payload = { vie: routes, allenamenti: trainings };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `diario_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Backup scaricato');
+}
+function importBackup(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    try{
+      const imported = JSON.parse(ev.target.result);
+      let vieImp = Array.isArray(imported) ? imported : (imported.vie || []);
+      let allImp = Array.isArray(imported) ? [] : (imported.allenamenti || []);
+      const existingIds = new Set(routes.map(r=>r.id));
+      routes = routes.concat(vieImp.filter(r=>!existingIds.has(r.id)));
+      const existingAllIds = new Set(trainings.map(r=>r.id));
+      trainings = trainings.concat(allImp.filter(r=>!existingAllIds.has(r.id)));
+      await saveRoutes(); await saveTrainings();
+      renderVie(); renderAllenamenti();
+      showToast('Backup importato');
+    }catch(err){ showToast('File non valido'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+/* ============================================================
+   ALLENAMENTI — state + storage
+============================================================ */
+let trainings = [];
+let editingIdAll = null;
+const STORAGE_KEY_ALL = 'allenamenti-diario';
+
+async function loadTrainings(){
+  try{ const raw = localStorage.getItem(STORAGE_KEY_ALL); trainings = raw ? JSON.parse(raw) : []; }
+  catch(e){ trainings = []; }
+  renderAllenamenti();
+}
+async function saveTrainings(){
+  try{ localStorage.setItem(STORAGE_KEY_ALL, JSON.stringify(trainings)); }
+  catch(e){ showToast('Spazio esaurito — esporta un backup'); }
+}
+function populateFiltersAll(){
+  const sel = document.getElementById('filterTipoAll');
+  const cur = sel.value;
+  const tipi = [...new Set(trainings.map(t=>t.tipo).filter(Boolean))];
+  sel.innerHTML = '<option value="">Tutti i tipi</option>' + tipi.map(t=>`<option value="${t}">${tipoAllLabel(t)}</option>`).join('');
+  sel.value = cur;
+}
+function renderStatsAll(){
+  const n = trainings.length;
+  const now = new Date();
+  const thisMonth = trainings.filter(t=>{
+    if(!t.data) return false;
+    const d = new Date(t.data);
+    return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+  }).length;
+  const totalMin = trainings.reduce((s,t)=> s + (parseInt(t.durata)||0), 0);
+  document.getElementById('statsStripAll').innerHTML = `
+    <div><b>${n}</b>sedute totali</div>
+    <div><b>${thisMonth}</b>questo mese</div>
+    <div><b>${Math.round(totalMin/60)}</b>ore totali</div>`;
+}
+function getFilteredAll(){
+  const q = document.getElementById('searchInputAll').value.trim().toLowerCase();
+  const tipo = document.getElementById('filterTipoAll').value;
+  return trainings
+    .filter(t => !q || ((t.note||'')+' '+tipoAllLabel(t.tipo)).toLowerCase().includes(q))
+    .filter(t => !tipo || t.tipo===tipo)
+    .sort((a,b) => (b.data||'').localeCompare(a.data||''));
+}
+function renderAllenamenti(){
+  populateFiltersAll();
+  renderStatsAll();
+  const wrap = document.getElementById('gridWrapAll');
+  const list = getFilteredAll();
+  if(trainings.length===0){
+    wrap.innerHTML = `<div class="empty"><b>Nessun allenamento registrato</b>Traccia dita, forza, resistenza, tecnica — e guarda i progressi nel tempo.</div>`;
+    return;
+  }
+  if(list.length===0){
+    wrap.innerHTML = `<div class="empty"><b>Nessun risultato</b>Prova a cambiare i filtri.</div>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="grid">${list.map(cardHtmlAll).join('')}</div>`;
+  wrap.querySelectorAll('.card').forEach(el=> el.addEventListener('click', ()=> openDetailAll(el.dataset.id)));
+}
+function cardHtmlAll(t){
+  return `
+  <div class="card" data-id="${t.id}">
+    <div class="card-top">
+      <h3>${tipoAllLabel(t.tipo)}</h3>
+      ${t.intensita ? `<span class="grado">RPE ${escapeHtml(t.intensita)}</span>` : ''}
+    </div>
+    <div class="meta-row">
+      <span>${fmtDate(t.data)}</span>
+      ${t.durata ? `<span>${t.durata} min</span>` : ''}
+    </div>
+    ${t.note ? `<div class="card-note">${escapeHtml(t.note)}</div>` : ''}
+  </div>`;
+}
+function openDetailAll(id){
+  const t = trainings.find(x=>x.id===id);
+  if(!t) return;
+  const modal = document.getElementById('detailModalAll');
+  modal.innerHTML = `
+    <div class="modal-head">
+      <div>
+        <h2>${tipoAllLabel(t.tipo)}</h2>
+        <div class="meta-row" style="margin-top:6px;">
+          <span>${fmtDate(t.data)}</span>
+          ${t.durata ? `<span>${t.durata} min</span>` : ''}
+          ${t.intensita ? `<span class="grado">RPE ${escapeHtml(t.intensita)}</span>` : ''}
+        </div>
+      </div>
+      <button class="close-x" id="closeDetailAll">×</button>
+    </div>
+    ${t.note ? `<div class="detail-block"><div class="detail-label">Note</div><div class="detail-text">${escapeHtml(t.note)}</div></div>` : ''}
+    <div class="actions-row">
+      <button class="ghost" id="deleteBtnAll">Elimina</button>
+      <button class="primary" id="editBtnAll">Modifica</button>
+    </div>`;
+  document.getElementById('detailOverlayAll').classList.add('show');
+  document.getElementById('closeDetailAll').onclick = ()=> document.getElementById('detailOverlayAll').classList.remove('show');
+  document.getElementById('deleteBtnAll').onclick = () => deleteTraining(t.id);
+  document.getElementById('editBtnAll').onclick = () => { document.getElementById('detailOverlayAll').classList.remove('show'); openFormAll(t.id); };
+}
+async function deleteTraining(id){
+  if(!confirm('Eliminare questo allenamento?')) return;
+  trainings = trainings.filter(t=>t.id!==id);
+  await saveTrainings();
+  document.getElementById('detailOverlayAll').classList.remove('show');
+  renderAllenamenti();
+  showToast('Allenamento eliminato');
+}
+function openFormAll(id){
+  editingIdAll = id || null;
+  const t = editingIdAll ? trainings.find(x=>x.id===editingIdAll) : {};
+  const modal = document.getElementById('formModalAll');
+  modal.innerHTML = `
+    <div class="modal-head"><h2>${editingIdAll ? 'Modifica allenamento' : 'Nuovo allenamento'}</h2><button class="close-x" id="closeFormAll">×</button></div>
+    <div class="row2">
+      <div class="field"><label>Tipo</label>
+        <select id="fa_tipo">
+          <option value="dita">Dita / trave</option><option value="forza">Forza</option>
+          <option value="resistenza">Resistenza</option><option value="tecnica">Tecnica</option>
+          <option value="falesia">Falesia (sedute)</option><option value="corsa">Corsa/cardio</option>
+          <option value="altro">Altro</option>
+        </select>
+      </div>
+      <div class="field"><label>Data</label><input type="date" id="fa_data" value="${t.data||''}"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Durata (minuti)</label><input type="number" id="fa_durata" value="${t.durata||''}" placeholder="Es. 90"></div>
+      <div class="field"><label>Intensità (RPE 1-10)</label><input type="number" id="fa_intensita" min="1" max="10" value="${t.intensita||''}" placeholder="Es. 7"></div>
+    </div>
+    <div class="field"><label>Note</label><textarea id="fa_note" placeholder="Esercizi fatti, sensazioni, progressi sui passaggi...">${escapeHtml(t.note||'')}</textarea></div>
+    <div class="actions-row"><button class="ghost" id="cancelFormAll">Annulla</button><button class="primary" id="saveFormAll">Salva</button></div>`;
+  document.getElementById('fa_tipo').value = t.tipo || 'dita';
+  document.getElementById('closeFormAll').onclick = closeFormAll;
+  document.getElementById('cancelFormAll').onclick = closeFormAll;
+  document.getElementById('saveFormAll').onclick = submitFormAll;
+  document.getElementById('formOverlayAll').classList.add('show');
+}
+function closeFormAll(){ document.getElementById('formOverlayAll').classList.remove('show'); editingIdAll=null; }
+async function submitFormAll(){
+  const data = {
+    id: editingIdAll || uid(),
+    tipo: document.getElementById('fa_tipo').value,
+    data: document.getElementById('fa_data').value,
+    durata: document.getElementById('fa_durata').value.trim(),
+    intensita: document.getElementById('fa_intensita').value.trim(),
+    note: document.getElementById('fa_note').value.trim()
+  };
+  if(editingIdAll){ trainings = trainings.map(t => t.id===editingIdAll ? data : t); } else { trainings.push(data); }
+  await saveTrainings();
+  closeFormAll();
+  renderAllenamenti();
+  showToast('Allenamento salvato');
+}
+
+/* ============================================================
+   STATISTICHE
+============================================================ */
+function renderStatsPage(){
+  const totVie = routes.length;
+  const totAll = trainings.length;
+  const totOre = Math.round(trainings.reduce((s,t)=> s + (parseInt(t.durata)||0), 0) / 60);
+  const zoneUniche = new Set(routes.map(r=>r.zona).filter(Boolean)).size;
+
+  const perTipo = {};
+  routes.forEach(r=>{ const k = r.tipo || 'altro'; perTipo[k] = (perTipo[k]||0)+1; });
+  const maxTipo = Math.max(1, ...Object.values(perTipo));
+
+  const perTipoAll = {};
+  trainings.forEach(t=>{ const k = t.tipo || 'altro'; perTipoAll[k] = (perTipoAll[k]||0)+1; });
+  const maxTipoAll = Math.max(1, ...Object.values(perTipoAll));
+
+  const gradiCount = {};
+  routes.forEach(r=>{ if(r.grado) gradiCount[r.grado] = (gradiCount[r.grado]||0)+1; });
+  const topGradi = Object.entries(gradiCount).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const maxGrado = Math.max(1, ...topGradi.map(g=>g[1]));
+
+  document.getElementById('statsPageContent').innerHTML = `
+    <div class="big-stats">
+      <div class="big-stat"><div class="num">${totVie}</div><div class="lbl">Vie registrate</div></div>
+      <div class="big-stat"><div class="num">${totAll}</div><div class="lbl">Allenamenti</div></div>
+      <div class="big-stat"><div class="num">${totOre}</div><div class="lbl">Ore di allenamento</div></div>
+      <div class="big-stat"><div class="num">${zoneUniche}</div><div class="lbl">Zone diverse</div></div>
+    </div>
+
+    <div class="stat-block">
+      <h4>Vie per tipo</h4>
+      ${Object.entries(perTipo).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+        <div class="bar-row">
+          <div class="bar-label">${tipoLabel(k)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(v/maxTipo*100)}%"></div></div>
+          <div class="bar-val">${v}</div>
+        </div>`).join('') || '<div class="page-sub">Nessun dato ancora.</div>'}
+    </div>
+
+    <div class="stat-block">
+      <h4>Gradi più ricorrenti</h4>
+      ${topGradi.map(([k,v])=>`
+        <div class="bar-row">
+          <div class="bar-label">${escapeHtml(k)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(v/maxGrado*100)}%"></div></div>
+          <div class="bar-val">${v}</div>
+        </div>`).join('') || '<div class="page-sub">Nessun dato ancora.</div>'}
+    </div>
+
+    <div class="stat-block">
+      <h4>Allenamenti per tipo</h4>
+      ${Object.entries(perTipoAll).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+        <div class="bar-row">
+          <div class="bar-label">${tipoAllLabel(k)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(v/maxTipoAll*100)}%"></div></div>
+          <div class="bar-val">${v}</div>
+        </div>`).join('') || '<div class="page-sub">Nessun dato ancora.</div>'}
+    </div>
+  `;
+}
+
+/* ============================================================
+   WIRE UP
+============================================================ */
+document.getElementById('newRouteBtn').onclick = () => openFormVia(null);
+document.getElementById('searchInput').oninput = renderVie;
+document.getElementById('filterTipo').onchange = renderVie;
+document.getElementById('filterZona').onchange = renderVie;
+document.getElementById('filterCliente').onchange = (e) => {
+  document.getElementById('clienteChipLabel').classList.toggle('active', e.target.checked);
+  renderVie();
+};
+document.getElementById('exportBtn').onclick = exportBackup;
+document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = importBackup;
+document.getElementById('detailOverlay').addEventListener('click', (e)=>{ if(e.target.id==='detailOverlay') e.target.classList.remove('show'); });
+document.getElementById('formOverlay').addEventListener('click', (e)=>{ if(e.target.id==='formOverlay') closeFormVia(); });
+
+document.getElementById('newTrainingBtn').onclick = () => openFormAll(null);
+document.getElementById('searchInputAll').oninput = renderAllenamenti;
+document.getElementById('filterTipoAll').onchange = renderAllenamenti;
+document.getElementById('detailOverlayAll').addEventListener('click', (e)=>{ if(e.target.id==='detailOverlayAll') e.target.classList.remove('show'); });
+document.getElementById('formOverlayAll').addEventListener('click', (e)=>{ if(e.target.id==='formOverlayAll') closeFormAll(); });
+
+// Recompute stats page whenever pager settles on it
+pager.addEventListener('scroll', ()=>{
+  const idx = Math.round(pager.scrollLeft / window.innerWidth);
+  if(idx===2) renderStatsPage();
+});
+
+(async function init(){
+  await loadRoutes();
+  await loadTrainings();
+  renderStatsPage();
+})();
+</script>
+</body>
+</html>
